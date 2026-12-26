@@ -568,4 +568,67 @@ curl http://localhost:5002
 ##2nd time
 <img width="961" height="962" alt="image" src="https://github.com/user-attachments/assets/58e772e6-ab34-4215-be61-5f5237732f32" />
 
+## Q12
 
+## 1.Installed python3-vnv
+```bash
+sudo apt update
+sudo apt install python3-venv psmisc -y
+```
+<img width="948" height="507" alt="image" src="https://github.com/user-attachments/assets/e8ac05cd-9ea3-44a1-878c-9952c7150d4b" />
+
+<img width="940" height="540" alt="image" src="https://github.com/user-attachments/assets/1445d499-6b85-4f85-891c-b55c57462db4" />
+
+## 2.Written jenkinfile
+```bash
+pipeline {
+    agent any
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+        stage('Setup') {
+            steps {
+                sh '''
+                    python3 -m venv venv
+                    . venv/bin/activate
+                    pip install -r app/requirements.txt pytest
+                '''
+            }
+        }
+        stage('Test') {
+            steps {
+                sh '''
+                    . venv/bin/activate
+                    cd app
+                    pytest test_app.py
+                '''
+            }
+        }
+        stage('Deploy') {
+            steps {
+                sh '''
+                    pkill -f "flask --app app run" || true
+                    . venv/bin/activate
+                    cd app
+                    DATA_DIR=$HOME/hello-data JENKINS_NODE_COOKIE=dontKillMe nohup flask --app app run --host 0.0.0.0 --port 5001 > app.log 2>&1 &
+                '''
+            }
+        }
+        stage('Verify') {
+            steps {
+                sh '''
+                    sleep 5
+                    curl -f http://localhost:5001
+                    echo "Build number: $BUILD_NUMBER" > app/version.txt
+                '''
+                archiveArtifacts artifacts: 'app/app.py, app/requirements.txt, app/version.txt'
+            }
+        }
+    }
+}
+```
+## 3.Ran build and 
