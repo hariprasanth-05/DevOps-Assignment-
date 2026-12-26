@@ -1,3 +1,24 @@
+### DevOps Assignment
+Name = Hariprasanth P
+PDA_4_Batch_Name = Hariprasant_231001055
+
+## Q1
+
+## 1.Creating sprint
+<img width="1911" height="1027" alt="image" src="https://github.com/user-attachments/assets/400fe194-7cce-4d16-aa4e-aa56ced390a6" />
+
+## 2.Starting Sprint
+
+<img width="1917" height="1035" alt="image" src="https://github.com/user-attachments/assets/ce460218-4345-4325-bcc0-b6ae4dac885b" />
+
+<img width="1917" height="1033" alt="image" src="https://github.com/user-attachments/assets/19a9b5a1-e16b-4926-8ab0-f0f4884160b7" />
+
+## 3. Moving Items from Todo ->
+## Inprogress
+<img width="1917" height="1013" alt="image" src="https://github.com/user-attachments/assets/f7316c1a-ad71-42b1-aef6-2988b0f9761d" />
+
+## Done
+<img width="1917" height="1011" alt="image" src="https://github.com/user-attachments/assets/5fe38c96-75e0-425a-8276-00c5dd7afcad" />
 
 # Q2
 
