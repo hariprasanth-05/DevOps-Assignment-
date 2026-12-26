@@ -241,6 +241,331 @@ docker network inspect hello-net
 
 <img width="942" height="1063" alt="image" src="https://github.com/user-attachments/assets/9e31596a-db50-4827-ae0e-0d276175138e" />
 
+# Q7
 
+## 1. Write docker-compose.yml with two services, web1 and web2, both built from the Dockerfile
+
+<img width="920" height="797" alt="image" src="https://github.com/user-attachments/assets/fd46a4b2-c0cf-49b6-abae-5da150b7d088" />
+
+## 2. Shared named volume for /data, a custom network and GREETING from .env
+
+GREETING=Hello from Compose
+
+<img width="957" height="957" alt="image" src="https://github.com/user-attachments/assets/24fdb37f-aede-437c-a839-451deefdb0b7" />
+
+## 3. Start the stack, check status and logs, call both services, then take it down
+
+```bash
+docker compose up -d --build
+docker compose ps
+docker compose logs --tail 20
+curl http://localhost:5000
+curl http://localhost:5003
+docker compose down
+docker volume ls
+```
+<img width="958" height="672" alt="image" src="https://github.com/user-attachments/assets/735d0973-6517-4437-9951-d104b97feac9" />
+
+<img width="955" height="770" alt="image" src="https://github.com/user-attachments/assets/d078904b-6e65-4aa0-87ac-e70f9788a296" />
+
+# Q8
+
+## 1. Start minikube with the Docker driver
+
+```bash
+minikube start --driver=docker
+```
+<img width="948" height="242" alt="image" src="https://github.com/user-attachments/assets/4af9548b-d264-428d-8b50-223f43112aa6" />
+
+
+## 2. Check the cluster, nodes and system pods
+
+```bash
+kubectl cluster-info
+kubectl get nodes
+kubectl get pods -n kube-system
+```
+
+<img width="957" height="382" alt="image" src="https://github.com/user-attachments/assets/b7abb94d-901c-4125-bc0c-79fa23e3e763" />
+
+## 3. Create the capstone namespace and Load hello-app:v2 into minikube
+
+```bash
+kubectl create namespace capstone
+kubectl config set-context --current --namespace=capstone
+minikube image load hello-app:v2
+minikube image ls | grep hello-app
+```
+<img width="956" height="450" alt="image" src="https://github.com/user-attachments/assets/ee2e5cfa-ce6b-4ef3-975b-2cabd3d00860" />
+
+## 4. Roles of the Kubernetes components
+
+- API server: receives all requests to the cluster.
+- Scheduler: decides which node each pod runs on.
+- etcd: stores all the cluster data.
+- kubelet: runs on the node and makes sure the containers are running.
+# Q9
+
+## Create the two YAML files
+```bash
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hello-app
+  namespace: capstone
+spec:
+  replicas: 2                        # run two copies of the app
+  selector:
+    matchLabels:
+      app: hello-app
+  template:
+    metadata:
+      labels:
+        app: hello-app
+    spec:
+      containers:
+      - name: hello-app
+        image: hello-app:v2
+        imagePullPolicy: IfNotPresent  # use the image already in minikube
+        ports:
+        - containerPort: 5000
+        resources:
+          requests:                  # minimum the pod asks for
+            cpu: "100m"
+            memory: "64Mi"
+          limits:                    # maximum the pod can use
+            cpu: "250m"
+            memory: "128Mi"
+        readinessProbe:              # is the app ready for requests?
+          httpGet:
+            path: /
+            port: 5000
+          initialDelaySeconds: 3
+          periodSeconds: 5
+        livenessProbe:               # is the app still working?
+          httpGet:
+            path: /
+            port: 5000
+          initialDelaySeconds: 10
+          periodSeconds: 10
+```
+
+```bash
+apiVersion: v1
+kind: Service
+metadata:
+  name: hello-app
+  namespace: capstone
+spec:
+  type: NodePort       # opens a port so I can reach the app
+  selector:
+    app: hello-app
+  ports:
+  - port: 5000
+    targetPort: 5000
+```
+## 2. Deploy and open the app
+```bash
+kubectl apply -f kubernetes/deployment.yaml
+kubectl apply -f kubernetes/service.yaml
+kubectl get pods -n capstone
+minikube service hello-app -n capstone
+```
+<img width="953" height="526" alt="image" src="https://github.com/user-attachments/assets/22cde4af-2cad-4413-8cde-f5d86614e183" />
+
+## opened in http://127.0.0.1:43139/
+
+<img width="966" height="518" alt="image" src="https://github.com/user-attachments/assets/f21a957a-aec0-4f91-8890-618f8e01d369" />
+
+## 3. Scale to four replicas and delete one pod
+```bash
+kubectl scale deployment hello-app --replicas=4 -n capstone
+ kubectl delete pod hello-app-dc7bc9cc9-65tzv -n capstone
+kubectl get pods -n capstone
+```
+<img width="951" height="356" alt="image" src="https://github.com/user-attachments/assets/4c7c7380-a8fe-4ae6-926f-8fc742c9a784" />
+
+
+## 4. Rolling update and rollback
+```bash
+docker tag hello-app:v2 hello-app:v3
+minikube image load hello-app:v3
+kubectl set image deployment/hello-app hello-app=hello-app:v3 -n capstone
+kubectl rollout history deployment/hello-app -n capstone
+kubectl rollout undo deployment/hello-app -n capstone
+```
+<img width="953" height="932" alt="image" src="https://github.com/user-attachments/assets/359d8e5e-4421-42a0-a5f1-f4776055e5df" />
+
+The update replaced pods gradually, and undo returned to v2.
+
+
+#Q9
+
+## 1. Deploy the app
+```bash
+kubectl apply -f kubernetes/deployment.yaml
+kubectl apply -f kubernetes/service.yaml
+kubectl get pods -n capstone
+```
+<img width="913" height="271" alt="image" src="https://github.com/user-attachments/assets/ade8b92c-62ec-4919-9e78-e5df1f837eb4" />
+
+## 2. Open the app in the browser
+```bash
+minikube service hello-app -n capstone
+```
+<img width="948" height="300" alt="image" src="https://github.com/user-attachments/assets/82dfc95a-80f8-4c01-befc-956ce0f77b7e" />
+
+<img width="952" height="420" alt="image" src="https://github.com/user-attachments/assets/2eed2f83-4cfa-489b-842f-b5dee1853ce6" />
+
+## 3. Scale to four pods
+```bash
+kubectl scale deployment hello-app --replicas=4 -n capstone
+kubectl get pods -n capstone
+kubectl delete pod hello-app-dc7bc9cc9-65tzv -n capstone
+kubectl get pods -n capstone
+```
+<img width="947" height="315" alt="image" src="https://github.com/user-attachments/assets/307bba75-e48a-445f-b947-8a7b05a8418e" />
+
+## 4. Update to v3
+```bash
+docker tag hello-app:v2 hello-app:v3
+minikube image load hello-app:v3
+kubectl set image deployment/hello-app hello-app=hello-app:v3 -n capstone
+kubectl rollout status deployment/hello-app -n capstone
+kubectl rollout undo deployment/hello-app -n capstone
+kubectl rollout status deployment/hello-app -n capstone
+kubectl rollout history deployment/hello-app -n capstone
+```
+<img width="956" height="928" alt="image" src="https://github.com/user-attachments/assets/840e7cef-6fa3-4b85-ad73-ec2bca89965e" />
+
+# Q10
+
+## 1. Create a PersistentVolumeClaim of 1 Gi
+
+```bash
+kubectl apply -f kubernetes/pvc.yaml
+kubectl get pv,pvc -n capstone
+```
+<img width="932" height="193" alt="image" src="https://github.com/user-attachments/assets/b1cba5e4-a9fd-46ac-96c1-7774e81e64ec" />
+
+## 2. Scale the Deployment to one replica and mount the claim at /data
+
+```bash
+kubectl apply -f kubernetes/configmap.yaml
+kubectl apply -f kubernetes/deployment.yaml
+kubectl rollout status deployment/hello-app -n capstone
+```
+<img width="960" height="55" alt="image" src="https://github.com/user-attachments/assets/d51065f2-419c-454e-88bd-257747089dd3" />
+
+## 3. Call the app, delete the pod and show that the count survives
+
+Terminal 1 
+
+```bash
+minikube service hello-app -n capstone --url
+```
+<img width="942" height="185" alt="image" src="https://github.com/user-attachments/assets/89781f90-c3de-4196-b82d-dd582ee5f648" />
+
+
+Terminal 2 
+
+```bash
+curl http://127.0.0.1:PORT
+kubectl delete pod -l app=hello-app -n capstone
+kubectl rollout status deployment/hello-app -n capstone
+curl http://127.0.0.1:PORT
+```
+
+<img width="941" height="448" alt="image" src="https://github.com/user-attachments/assets/0f62941c-61c8-42ec-b1b9-14048effd188" />
+
+
+## 4. Create a ConfigMap holding a text file and mount it read-only at /config
+
+```bash
+kubectl exec deploy/hello-app -n capstone -- cat /config/info.txt
+```
+<img width="957" height="85" alt="image" src="https://github.com/user-attachments/assets/b7be0d5c-a071-4de7-bb0d-a4233d9ef075" />
+
+## 5. Explain the difference between emptyDir and a PersistentVolumeClaim
+
+- emptyDir is temporary storage that is deleted when the pod is deleted.
+- A PersistentVolumeClaim is stored separately from the pod, so a new pod can use the same data.
+
+# Q11
+
+## 1. Create an inventory file targeting localhost with a local connection
+```bash
+[local]
+localhost ansible_connection=local
+```
+
+## 2. Write deploy.yml to create a directory, copy the files, build the image and run the container
+
+```bash
+- name: Deploy hello app with Docker
+  hosts: local
+  vars:
+    app_dir: "{{ ansible_env.HOME }}/hello-app-deploy"
+    image_name: hello-app
+    image_tag: v2
+    app_port: 5002
+
+  tasks:
+    - name: Create the application directory
+      file:
+        path: "{{ app_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Copy the app files
+      copy:
+        src: "{{ item }}"
+        dest: "{{ app_dir }}/"
+        mode: "0644"
+      loop:
+        - "{{ playbook_dir }}/../app/app.py"
+        - "{{ playbook_dir }}/../app/requirements.txt"
+        - "{{ playbook_dir }}/../app/.dockerignore"
+        - "{{ playbook_dir }}/../docker/Dockerfile"
+
+    - name: Build the image
+      community.docker.docker_image:
+        name: "{{ image_name }}"
+        tag: "{{ image_tag }}"
+        source: build
+        build:
+          path: "{{ app_dir }}"
+
+    - name: Run the container
+      community.docker.docker_container:
+        name: hello-app-ansible
+        image: "{{ image_name }}:{{ image_tag }}"
+        state: started
+        published_ports:
+          - "{{ app_port }}:5000"
+
+    - name: Check that the app returns status 200
+      uri:
+        url: "http://localhost:{{ app_port }}/"
+        status_code: 200
+      register: result
+      until: result.status == 200
+      retries: 10
+      delay: 3
+```
+
+
+
+## 3. Run the playbook twice
+
+```bash
+ansible-playbook -i ansible/inventory.ini ansible/deploy.yml
+ansible-playbook -i ansible/inventory.ini ansible/deploy.yml
+curl http://localhost:5002
+```
+<img width="948" height="926" alt="image" src="https://github.com/user-attachments/assets/c58be834-a3df-4b9b-a5d8-b1e4547745b4" />
+
+##2nd time
+<img width="961" height="962" alt="image" src="https://github.com/user-attachments/assets/58e772e6-ab34-4215-be61-5f5237732f32" />
 
 
