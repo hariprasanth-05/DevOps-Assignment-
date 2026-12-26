@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hello-config
+  namespace: capstone
+data:
+  info.txt: |
+    This file comes from a ConfigMap.

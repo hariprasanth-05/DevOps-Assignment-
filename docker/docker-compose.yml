@@ -1,0 +1,40 @@
+services:
+  web1:
+    build:
+      context: ../app
+      dockerfile: ../docker/Dockerfile
+    image: hello-app:v2
+    ports:
+      - "5000:5000"
+    env_file: .env
+    volumes:
+      - app-data:/data
+    networks:
+      - hello-net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000')"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  web2:
+    build:
+      context: ../app
+      dockerfile: ../docker/Dockerfile
+    image: hello-app:v2
+    ports:
+      - "5003:5000"
+    env_file: .env
+    volumes:
+      - app-data:/data
+    networks:
+      - hello-net
+    depends_on:
+      web1:
+        condition: service_healthy
+
+volumes:
+  app-data:
+
+networks:
+  hello-net:
