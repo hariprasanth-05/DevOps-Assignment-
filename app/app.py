@@ -26,7 +26,7 @@ def hello():
         f.write(str(count))
 
     # The greeting can be changed with the GREETING environment variable
-    greeting = os.getenv("GREETING", "Hello from Python V2")
+    greeting = os.getenv("GREETING", "Hello from Jenkins")
 
     # Send the text back to the browser or curl
     return f"{greeting}! Visits: {count}\n"
